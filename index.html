@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>みんな教えて！中学生の質問掲示板</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP & M PLUS Rounded 1c (ポップでゲーム感のある丸ゴシック) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', 'Inter', sans-serif;
+      transition: background 0.4s ease;
+    }
+    /* さわやかな冒険フィールド風背景グラデーション */
+    .bg-theme-all {
+      background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 50%, #fef3c7 100%);
+    }
+    .bg-theme-数学 {
+      background: linear-gradient(135deg, #bae6fd 0%, #7dd3fc 50%, #e0f2fe 100%);
+    }
+    .bg-theme-国語 {
+      background: linear-gradient(135deg, #fecdd3 0%, #fda4af 50%, #ffe4e6 100%);
+    }
+    .bg-theme-理科 {
+      background: linear-gradient(135deg, #a7f3d0 0%, #6ee7b7 50%, #d1fae5 100%);
+    }
+    .bg-theme-社会 {
+      background: linear-gradient(135deg, #fed7aa 0%, #fdba74 50%, #ffedd5 100%);
+    }
+    .bg-theme-英語 {
+      background: linear-gradient(135deg, #fbcfe8 0%, #f9a8d4 50%, #fce7f3 100%);
+    }
+    .bg-theme-勉強法 {
+      background: linear-gradient(135deg, #e9d5ff 0%, #d8b4fe 50%, #f3e8ff 100%);
+    }
+
+    /* ゲーム風クエストカード（立体的な縁取りとシャドウ） */
+    .quest-card {
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid #e2e8f0;
+      box-shadow: 0 4px 0 #cbd5e1;
+      transition: all 0.15s ease;
+    }
+    .quest-card:hover {
+      transform: translateY(-3px);
+      border-color: #38bdf8;
+      box-shadow: 0 7px 0 #7dd3fc;
+    }
+    .quest-card:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #7dd3fc;
+    }
+
+    /* ゲーム風ぷっくりボタン */
+    .game-btn {
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+      transition: all 0.1s ease;
+    }
+    .game-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    /* 横スクロールバー非表示 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* ドロワーアニメーション */
+    .drawer-enter {
+      transform: translateX(0%);
+    }
+    .drawer-exit {
+      transform: translateX(100%);
+    }
+
+    /* レベルアップ時のキラキラアニメーション */
+    @keyframes popBounce {
+      0% { transform: scale(0.5); opacity: 0; }
+      70% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-levelup {
+      animation: popBounce 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+  </style>
+</head>
+<body id="appBody" class="bg-theme-all text-slate-800 min-h-screen flex flex-col">
+
+  <!-- トップヘッダー（プレイヤーステータス ＆ クエストメニュー） -->
+  <header class="bg-white/90 backdrop-blur-md border-b-2 border-sky-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- ロゴ ＆ タイトル -->
+      <div class="flex items-center space-x-2.5 cursor-pointer" onclick="closeDetailDrawer()">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 border-2 border-amber-200 flex items-center justify-center text-white shadow-md">
+          <i class="fa-solid fa-crown text-xl drop-shadow"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-1.5">
+            <h1 class="font-extrabold text-lg leading-tight text-slate-800 tracking-tight">みんな教えて！</h1>
+            <span class="bg-amber-100 text-amber-700 border border-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-full">QUEST</span>
+          </div>
+          <p class="text-[11px] text-sky-600 font-bold hidden sm:block">みんなで謎を解き明かす冒険ボード</p>
+        </div>
+      </div>
+
+      <!-- 中央：プレイヤーステータス（Lv & EXPバー） -->
+      <div class="flex items-center bg-slate-800 text-white px-3.5 py-1.5 rounded-2xl border-2 border-slate-600 shadow-inner space-x-3 order-3 md:order-2 w-full md:w-auto justify-between md:justify-start">
+        <div class="flex items-center space-x-2">
+          <span class="bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-900 font-extrabold text-xs px-2 py-0.5 rounded-lg shadow-xs">
+            Lv.<span id="playerLevel">1</span>
+          </span>
+          <span id="playerTitle" class="text-xs font-bold text-amber-300 truncate max-w-[110px]">駆け出しの冒険者</span>
+        </div>
+
+        <div class="flex items-center space-x-2 flex-1 md:w-36">
+          <span class="text-[10px] font-extrabold text-sky-300">EXP</span>
+          <div class="flex-1 h-2.5 bg-slate-700 rounded-full overflow-hidden border border-slate-600 p-0.5">
+            <div id="expBarFill" class="h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full transition-all duration-500" style="width: 0%;"></div>
+          </div>
+          <span class="text-[10px] font-bold text-slate-300"><span id="currentExp">0</span>/100</span>
+        </div>
+      </div>
+
+      <!-- 右側：ジョブ（立場）切替 ＆ クエスト依頼ボタン -->
+      <div class="flex items-center space-x-2 order-2 md:order-3">
+        <div id="syncStatusBadge" class="bg-slate-100 border-2 border-slate-300 text-slate-600 font-extrabold px-2.5 py-1.5 rounded-xl text-[11px] flex items-center space-x-1.5" title="Supabaseとのリアルタイム自動同期状態">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="syncStatusText">Supabase未設定</span>
+        </div>
+
+        <div class="relative">
+          <select id="userRoleSelect" onchange="changeUserRole(this.value)" class="appearance-none bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-extrabold rounded-xl pl-3 pr-7 py-2 cursor-pointer focus:outline-none transition">
+            <option value="jhs1">🌱 中学1年生</option>
+            <option value="jhs2">🌿 中学2年生</option>
+            <option value="jhs3">⚔️ 中学3年生</option>
+            <option value="alumni" selected>🛡️ 卒業生</option>
+          </select>
+          <i class="fa-solid fa-caret-down text-xs text-sky-700 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
+
+        <button onclick="openQuestionModal()" class="game-btn bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 border-2 border-amber-200 text-white font-extrabold px-4 py-1.5 rounded-xl text-xs sm:text-sm flex items-center space-x-1.5">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>質問クエスト</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- サブヘッダー：教科タブ ＆ クエスト状態フィルター -->
+    <div class="border-t border-slate-200/80 bg-white/75">
+      <div class="max-w-6xl mx-auto px-4 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <!-- 教科ピルタブ -->
+        <nav class="flex items-center space-x-2 overflow-x-auto no-scrollbar py-0.5" id="categoryNav">
+          <!-- JSで動的に生成 -->
+        </nav>
+
+        <!-- 状態フィルター ＆ 検索バー -->
+        <div class="flex items-center space-x-2 shrink-0">
+          <div class="flex items-center bg-slate-200/80 p-1 rounded-xl border border-slate-300/60">
+            <button onclick="setStatusFilter('all')" id="status-all" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-slate-800 shadow-xs transition">
+              ALL
+            </button>
+            <button onclick="setStatusFilter('open')" id="status-open" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center space-x-1">
+              <span>🔥 討伐中</span>
+              <span id="openCount" class="bg-orange-500 text-white text-[10px] px-1.5 rounded-full font-extrabold">0</span>
+            </button>
+            <button onclick="setStatusFilter('solved')" id="status-solved" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center space-x-1">
+              <span>🏆 CLEAR</span>
+              <span id="solvedCount" class="bg-emerald-500 text-white text-[10px] px-1.5 rounded-full font-extrabold">0</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ（クエストボード） -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-4">
+    
+    <!-- 冒険ガイド ＆ キーワード検索バー -->
+    <div class="bg-white/85 backdrop-blur-sm border-2 border-white rounded-2xl p-3 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div class="flex items-center space-x-2.5 text-xs">
+        <span class="bg-sky-500 text-white font-extrabold px-2.5 py-1 rounded-lg shrink-0 shadow-xs">
+          <i class="fa-solid fa-scroll mr-1"></i>GUIDE
+        </span>
+        <span id="roleBadgeDesc" class="font-bold text-slate-700">卒業生として参戦中！経験と知恵でクエストを攻略しよう！</span>
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <div class="flex-1 md:w-64 bg-slate-100 focus-within:bg-white border-2 border-slate-200 focus-within:border-sky-400 rounded-xl px-3 py-1.5 flex items-center space-x-2 transition">
+          <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i>
+          <input type="text" id="searchInputDesktop" oninput="syncSearch(this.value)" placeholder="クエストを検索..." class="w-full bg-transparent text-xs font-bold focus:outline-none placeholder-slate-400">
+        </div>
+        <span id="resultCountLabel" class="text-xs font-extrabold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 shrink-0">3件</span>
+      </div>
+    </div>
+
+    <!-- クエストカードグリッド（2列表示） -->
+    <div id="questionList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- JSで追加される -->
+    </div>
+
+    <!-- クエストが一件もない場合 -->
+    <div id="emptyState" class="hidden text-center py-14 quest-card rounded-3xl p-6 max-w-md mx-auto">
+      <div class="w-16 h-16 bg-amber-100 border-2 border-amber-300 rounded-2xl flex items-center justify-center mx-auto mb-3 text-amber-500 text-2xl">
+        <i class="fa-solid fa-compass"></i>
+      </div>
+      <h3 class="font-extrabold text-slate-700 mb-1">クエストが見つかりません</h3>
+      <p class="text-xs font-medium text-slate-500 mb-4">別の教科・カテゴリを選ぶか、新しい質問クエストを貼ってみよう！</p>
+      <button onclick="openQuestionModal()" class="game-btn bg-amber-500 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl">
+        新しい質問クエストを出す (+30 EXP)
+      </button>
+    </div>
+  </main>
+
+  <!-- 右側スライドイン詳細ドロワー（クエスト攻略画面） -->
+  <div id="detailOverlay" onclick="closeDetailDrawer()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden transition-opacity duration-300 opacity-0"></div>
+  
+  <aside id="detailDrawer" class="fixed top-0 right-0 h-full w-full max-w-2xl bg-slate-100 shadow-2xl z-50 drawer-exit transition-transform duration-300 ease-out flex flex-col border-l-4 border-sky-300">
+    <!-- ドロワーヘッダー -->
+    <div class="px-5 py-3 bg-slate-800 text-white flex items-center justify-between shrink-0">
+      <button onclick="closeDetailDrawer()" class="inline-flex items-center space-x-1.5 text-xs font-extrabold text-slate-800 bg-amber-400 hover:bg-amber-300 px-3.5 py-1.5 rounded-xl transition">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span>ボードへ戻る</span>
+      </button>
+      <span class="text-xs font-extrabold tracking-wider text-amber-300"><i class="fa-solid fa-shield-halved mr-1"></i>QUEST DETAIL</span>
+    </div>
+
+    <!-- ドロワー内スクロール領域 -->
+    <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+      <!-- クエスト依頼書本体 -->
+      <div id="questionDetailCard" class="bg-white p-5 sm:p-6 rounded-3xl border-2 border-slate-200 shadow-sm space-y-4">
+        <!-- JSで描画 -->
+      </div>
+
+      <!-- パーティメンバーからの攻略ヒント（回答一覧） -->
+      <div class="space-y-3">
+        <h3 class="font-extrabold text-sm text-slate-700 flex items-center space-x-2 px-1">
+          <i class="fa-solid fa-wand-sparkles text-amber-500"></i>
+          <span>仲間からの攻略アドバイス</span>
+          <span id="answerCountBadge" class="text-xs bg-sky-500 text-white px-2.5 py-0.5 rounded-full font-extrabold">0件</span>
+        </h3>
+
+        <div id="answerList" class="space-y-3">
+          <!-- JSで描画 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ドロワー下部：回答コマンド入力バー -->
+    <div class="p-4 bg-white border-t-2 border-slate-200 shrink-0 space-y-2.5">
+      <textarea id="answerContentInput" rows="2" placeholder="解き方のヒントや応援メッセージを入力してクエストを攻略しよう！" class="w-full p-3 bg-slate-100 focus:bg-white border-2 border-slate-200 focus:border-sky-400 rounded-2xl text-sm font-medium focus:outline-none transition resize-none"></textarea>
+      <div class="flex items-center justify-between">
+        <label class="inline-flex items-center space-x-1.5 text-xs text-slate-700 font-bold cursor-pointer bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-200/70 transition">
+          <input type="checkbox" id="answerAnonymous" class="rounded text-sky-500 focus:ring-sky-400">
+          <span>覆面（匿名）で回答する</span>
+        </label>
+        <button onclick="submitAnswer()" class="game-btn bg-gradient-to-b from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 border border-sky-300 text-white font-extrabold px-5 py-2 rounded-xl text-xs sm:text-sm flex items-center space-x-1.5">
+          <i class="fa-solid fa-bolt text-amber-300"></i>
+          <span>回答する (+50 EXP)</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 質問クエスト作成モーダル -->
+  <div id="questionModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden border-4 border-amber-300 flex flex-col max-h-[90vh]">
+      <div class="px-6 py-3.5 bg-gradient-to-r from-amber-400 to-orange-500 text-white flex items-center justify-between">
+        <h3 class="font-extrabold flex items-center space-x-2 text-base">
+          <i class="fa-solid fa-scroll"></i>
+          <span>新しい質問クエストを依頼する</span>
+        </h3>
+        <button onclick="closeQuestionModal()" class="text-white/80 hover:text-white w-8 h-8 rounded-full flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4 flex-1">
+        <div>
+          <label class="block text-xs font-extrabold text-slate-600 mb-1.5">教科・カテゴリ</label>
+          <select id="newQuestionCategory" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl p-2.5 text-sm font-bold focus:border-amber-400 focus:outline-none">
+            <option value="国語">📖 国語</option>
+            <option value="数学">📐 数学</option>
+            <option value="理科">🧪 理科</option>
+            <option value="社会">🌏 社会</option>
+            <option value="英語">🔤 英語</option>
+            <option value="勉強法">💡 勉強法</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-600 mb-1.5">クエスト名（質問のタイトル）</label>
+          <input type="text" id="newQuestionTitle" placeholder="例：二次関数の変化の割合の求め方がわかりません" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl p-2.5 text-sm font-bold focus:border-amber-400 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-600 mb-1.5">依頼内容（わからない部分）</label>
+          <textarea id="newQuestionContent" rows="4" placeholder="どこまでは分かっていて、どこからが分からないか詳しく書いてみよう！" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl p-2.5 text-sm font-medium focus:border-amber-400 focus:outline-none"></textarea>
+        </div>
+
+        <div class="pt-1">
+          <label class="inline-flex items-center space-x-2 text-sm text-slate-700 cursor-pointer bg-amber-50/70 px-3.5 py-2.5 rounded-xl border-2 border-amber-200/80 w-full">
+            <input type="checkbox" id="newQuestionAnonymous" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-400">
+            <span class="font-bold text-xs sm:text-sm">覆面（匿名）で依頼する（「匿名の中学生」になる）</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t-2 border-slate-100 flex justify-end space-x-3 bg-slate-50">
+        <button onclick="closeQuestionModal()" class="px-4 py-2 text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-200 rounded-xl transition">やめる</button>
+        <button onclick="submitQuestion()" class="game-btn px-6 py-2 text-xs sm:text-sm font-extrabold bg-gradient-to-b from-amber-400 to-orange-500 text-white rounded-xl">ボードに貼る (+30 EXP)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- レベルアップ演出モーダル -->
+  <div id="levelUpModal" onclick="closeLevelUpModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-gradient-to-b from-amber-300 via-yellow-200 to-white p-1 rounded-3xl shadow-2xl max-w-sm w-full animate-levelup text-center">
+      <div class="bg-white rounded-[22px] p-6 space-y-4">
+        <div class="w-20 h-20 mx-auto bg-gradient-to-tr from-amber-400 to-orange-500 rounded-full flex items-center justify-center text-white text-4xl shadow-lg border-4 border-amber-200">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+        <div>
+          <p class="text-xs font-extrabold text-amber-600 tracking-widest">LEVEL UP!</p>
+          <h3 class="text-2xl font-extrabold text-slate-800 mt-0.5">レベル <span id="modalNewLevel">2</span> に上がった！</h3>
+          <p class="text-xs font-bold text-slate-500 mt-1">新しい称号：<span id="modalNewTitle" class="text-sky-600 font-extrabold">学びの探求者</span></p>
+        </div>
+        <button onclick="closeLevelUpModal()" class="game-btn w-full bg-gradient-to-b from-amber-400 to-orange-500 text-white font-extrabold py-2.5 rounded-xl text-sm">
+          やったね！
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- カスタムトーストメッセージ（EXP獲得通知など） -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 border-2 border-amber-400 text-white px-5 py-2.5 rounded-2xl shadow-2xl transform translate-y-24 opacity-0 transition-all duration-300 flex items-center space-x-2 z-50">
+    <i id="toastIcon" class="fa-solid fa-star text-amber-400"></i>
+    <span id="toastMessage" class="text-xs sm:text-sm font-extrabold">メッセージ</span>
+  </div>
+
+  <!-- Supabase JS SDK (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Supabaseリアルタイム自動同期 ＆ 個人データ保存スクリプト -->
+  <script>
+    // =========================================================================
+    // ★ ここに Supabase の「Project URL」と「anon public キー」を貼り付けます
+    // =========================================================================
+    const SUPABASE_URL = "ここにSupabaseのProject URLを貼り付け";
+    const SUPABASE_ANON_KEY = "ここにSupabaseのanon公開キーを貼り付け";
+
+    // --- アプリ定数＆初期データ ---
+    const CATEGORIES = [
+// ... existing code ... -->
+      const currentTitleObj = [...TITLES].reverse().find(t => playerLevel >= t.minLv) || TITLES[0];
+      if (titleEl) titleEl.textContent = currentTitleObj.title;
+      if (roleSelect) roleSelect.value = currentUserRole;
+      updateRoleDescription(currentUserRole);
+    }
+
+    // --- Supabase リアルタイム自動同期ロジック（コピペ不要） ---
+    let supabaseClient = null;
+    let isSyncing = false;
+    let lastSyncedJson = '';
+
+    function isSupabaseConfigured() {
+      return (
+        SUPABASE_URL &&
+        SUPABASE_URL.startsWith('https://') &&
+        SUPABASE_ANON_KEY &&
+        SUPABASE_ANON_KEY.length > 20
+      );
+    }
+
+    function updateSyncBadge(state, label) {
+      const badge = document.getElementById('syncStatusBadge');
+      const dot = document.getElementById('syncDot');
+      const text = document.getElementById('syncStatusText');
+      if (!badge || !dot || !text) return;
+
+      text.textContent = label;
+      if (state === 'connected') {
+        badge.className = 'bg-emerald-50 border-2 border-emerald-300 text-emerald-800 font-extrabold px-2.5 py-1.5 rounded-xl text-[11px] flex items-center space-x-1.5';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+      } else if (state === 'error') {
+        badge.className = 'bg-rose-50 border-2 border-rose-300 text-rose-800 font-extrabold px-2.5 py-1.5 rounded-xl text-[11px] flex items-center space-x-1.5';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+      } else {
+        badge.className = 'bg-amber-50 border-2 border-amber-300 text-amber-800 font-extrabold px-2.5 py-1.5 rounded-xl text-[11px] flex items-center space-x-1.5';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      }
+    }
+
+    async function initSupabaseSync() {
+      if (!isSupabaseConfigured() || !window.supabase) {
+        updateSyncBadge('unconfigured', 'Supabase未設定');
+        return;
+      }
+
+      try {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        updateSyncBadge('connected', 'Supabase接続中...');
+
+        // 初回データ取得
+        await fetchQuestionsFromSupabase();
+
+        // リアルタイム購読（誰かが更新した瞬間に自動反映）
+        supabaseClient
+          .channel('quest-board-sync')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'quest_board_state', filter: 'id=eq.main' },
+            (payload) => {
+              if (payload.new && Array.isArray(payload.new.questions)) {
+                const incomingJson = JSON.stringify(payload.new.questions);
+                if (incomingJson !== lastSyncedJson) {
+                  lastSyncedJson = incomingJson;
+                  questions = payload.new.questions;
+                  updateStatusCounts();
+                  renderQuestionList();
+                  if (selectedQuestionId) {
+                    renderQuestionDetail(selectedQuestionId);
+                  }
+                }
+              }
+            }
+          )
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              updateSyncBadge('connected', 'Supabase自動同期中');
+            }
+          });
+      } catch (err) {
+        console.error('Supabase初期化エラー:', err);
+        updateSyncBadge('error', '接続エラー');
+      }
+    }
+
+    async function fetchQuestionsFromSupabase() {
+      if (!supabaseClient || isSyncing) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('quest_board_state')
+          .select('questions')
+          .eq('id', 'main')
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (data && Array.isArray(data.questions) && data.questions.length > 0) {
+          const incomingJson = JSON.stringify(data.questions);
+          if (incomingJson !== lastSyncedJson) {
+            lastSyncedJson = incomingJson;
+            questions = data.questions;
+            updateStatusCounts();
+            renderQuestionList();
+            if (selectedQuestionId) {
+              renderQuestionDetail(selectedQuestionId);
+            }
+          }
+          updateSyncBadge('connected', 'Supabase自動同期中');
+        } else {
+          // テーブルが空の場合は初期クエストを保存
+          await pushQuestionsToSupabase();
+        }
+      } catch (err) {
+        console.error('Supabase読み込みエラー:', err);
+        updateSyncBadge('error', 'テーブル未作成');
+      }
+    }
+
+    async function pushQuestionsToSupabase() {
+      if (!supabaseClient) return;
+      isSyncing = true;
+      try {
+        lastSyncedJson = JSON.stringify(questions);
+        const { error } = await supabaseClient
+          .from('quest_board_state')
+          .upsert({ id: 'main', questions: questions, updated_at: new Date().toISOString() });
+
+        if (error) throw error;
+        updateSyncBadge('connected', 'Supabase自動同期中');
+      } catch (err) {
+        console.error('Supabase保存エラー:', err);
+        updateSyncBadge('error', '保存エラー');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function gainExp(amount, reasonText) {
+// ... existing code ... -->
+    // --- 初期化 ---
+    document.addEventListener('DOMContentLoaded', () => {
+      loadPlayerProfile();
+      renderPlayerStatus();
+      renderCategoryNav();
+      updateStatusCounts();
+      renderQuestionList();
+
+      initSupabaseSync();
+    });
+
+    function updateRoleDescription(role) {
+// ... existing code ... -->
+    // --- アクション機能 ---
+    function addQuestionThanks(qId) {
+      const q = questions.find(item => item.id === qId);
+      if (!q) return;
+      q.thanksCount = (q.thanksCount || 0) + 1;
+      pushQuestionsToSupabase();
+      renderQuestionDetail(qId);
+      renderQuestionList();
+      gainExp(10, '応援スタンプを送った！');
+    }
+
+    function addAnswerThanks(qId, aId) {
+      const q = questions.find(item => item.id === qId);
+      if (!q || !Array.isArray(q.answers)) return;
+      q.answers = q.answers.map(a => a.id === aId ? { ...a, thanksCount: (a.thanksCount || 0) + 1 } : a);
+      pushQuestionsToSupabase();
+      renderQuestionDetail(qId);
+      gainExp(10, 'ナイス攻略を送った！');
+    }
+
+    function setBestAnswer(qId, aId) {
+      const q = questions.find(item => item.id === qId);
+      if (!q || !Array.isArray(q.answers)) return;
+      q.answers = q.answers.map(a => ({ ...a, isBest: a.id === aId }));
+      q.status = 'solved';
+      pushQuestionsToSupabase();
+      updateStatusCounts();
+      renderQuestionDetail(qId);
+      renderQuestionList();
+      gainExp(20, 'MVP回答を決定！クエストクリア！');
+    }
+
+    function markAsSolved(qId) {
+      const q = questions.find(item => item.id === qId);
+      if (!q) return;
+      q.status = 'solved';
+      pushQuestionsToSupabase();
+      updateStatusCounts();
+      renderQuestionDetail(qId);
+      renderQuestionList();
+      gainExp(20, 'クエストクリア！');
+    }
+
+    // --- 回答投稿 ---
+    function submitAnswer() {
+      if (!selectedQuestionId) return;
+      const input = document.getElementById('answerContentInput');
+      const content = input.value.trim();
+      if (!content) {
+        showToast('回答のメッセージを入力してね！', 'error');
+        return;
+      }
+
+      const q = questions.find(item => item.id === selectedQuestionId);
+      if (!q) return;
+
+      const isAnonymous = document.getElementById('answerAnonymous').checked;
+      const roleLabels = { jhs1: '中学1年生', jhs2: '中学2年生', jhs3: '中学3年生', alumni: '卒業生' };
+
+      const newAnswer = {
+        id: 'a_' + Date.now(),
+        authorName: isAnonymous ? '匿名の中学生' : roleLabels[currentUserRole],
+        authorRole: currentUserRole,
+        isAnonymous: isAnonymous,
+        content: content,
+        isBest: false,
+        thanksCount: 0,
+        createdAt: 'たった今'
+      };
+
+      if (!Array.isArray(q.answers)) q.answers = [];
+      q.answers.push(newAnswer);
+
+      input.value = '';
+      document.getElementById('answerAnonymous').checked = false;
+      pushQuestionsToSupabase();
+      renderQuestionDetail(selectedQuestionId);
+      renderQuestionList();
+      gainExp(50, '攻略アドバイスを送信した！');
+    }
+
+    // --- 新規質問投稿 ---
+    function openQuestionModal() {
+      document.getElementById('questionModal').classList.remove('hidden');
+    }
+
+    function closeQuestionModal() {
+      document.getElementById('questionModal').classList.add('hidden');
+    }
+
+    function submitQuestion() {
+      const category = document.getElementById('newQuestionCategory').value;
+      const title = document.getElementById('newQuestionTitle').value.trim();
+      const content = document.getElementById('newQuestionContent').value.trim();
+      const isAnonymous = document.getElementById('newQuestionAnonymous').checked;
+
+      if (!title || !content) {
+        showToast('クエスト名と依頼内容の両方を入力してね！', 'error');
+        return;
+      }
+
+      const roleLabels = { jhs1: '中学1年生', jhs2: '中学2年生', jhs3: '中学3年生', alumni: '卒業生' };
+
+      const newQData = {
+        id: 'q_' + Date.now(),
+        category: category,
+        title: title,
+        content: content,
+        authorName: isAnonymous ? '匿名の中学生' : roleLabels[currentUserRole],
+        authorRole: currentUserRole,
+        isAnonymous: isAnonymous,
+        status: 'open',
+        thanksCount: 0,
+        timestamp: Date.now(),
+        createdAt: 'たった今',
+        answers: []
+      };
+
+      document.getElementById('newQuestionTitle').value = '';
+      document.getElementById('newQuestionContent').value = '';
+      document.getElementById('newQuestionAnonymous').checked = false;
+
+      closeQuestionModal();
+      questions.unshift(newQData);
+      pushQuestionsToSupabase();
+      updateStatusCounts();
+      renderQuestionList();
+      gainExp(30, '新しい質問クエストを依頼した！');
+    }
+
+    // --- トースト通知 ---
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toastMessage');
+      const iconEl = document.getElementById('toastIcon');
+      if (!toast || !msgEl) return;
+
+      msgEl.textContent = message;
+      if (iconEl) {
+        iconEl.className = type === 'error'
+          ? 'fa-solid fa-circle-exclamation text-rose-400'
+          : 'fa-solid fa-star text-amber-400';
+      }
+
+      toast.classList.remove('translate-y-24', 'opacity-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-24', 'opacity-0');
+      }, 2800);
+    }
+  </script>
+</body>
+</html>
